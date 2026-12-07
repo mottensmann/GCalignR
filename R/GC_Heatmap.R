@@ -149,14 +149,14 @@ gc_heatmap <- function(object = NULL,
             hm <- hm + geom_tile(color = "transparent", size = 0.001)
             hm <- hm + scale_fill_gradientn(colours = 'blue',na.value = "white")
             hm <- hm + labs(x = "substance", y = "sample", title = ifelse(is.null(main_title),paste("No deviations exceeding a threshold of",as.character(threshold)),main_title))
-            hm <- hm + guides(fill = FALSE)
+            hm <- hm + guides(fill = 'none')
             # Usual Case, at leat some samples deviate at certain retention times
         } else if (all(heat_matrix['diff'][!is.na(heat_matrix['diff'])] == 1)) {
             hm <- ggplot(heat_matrix, aes_string(x = 'substance', y = 'id',fill = 'diff'),colour = "Blue")
             hm <- hm + geom_tile(color = "transparent", size = 0.001)
             hm <- hm + scale_fill_gradientn(colours = 'red',na.value = "white")
             hm <- hm + labs(x = "substance", y = "sample", title = ifelse(is.null(main_title),paste("Deviations exceeding threshold of",as.character(threshold)),main_title))
-            hm <- hm + guides(fill = FALSE)
+            hm <- hm + guides(fill = 'none')
         } else {
         hm <- ggplot(heat_matrix, aes_string(x = 'substance', y = 'id',fill = 'diff'))
         hm <- hm + geom_tile(color = "transparent", size = 0.001)

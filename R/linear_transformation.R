@@ -1,7 +1,7 @@
 #' Full Alignment of Peak Lists by linear retention time correction.
 #'
 #' @description
-#' Shifts all peaks within samples to maximise the similarity to a reference sample. For optimal results, a sufficient number of shared peaks are required to find a optimal solution. A reference needs to be specified, for instance using \code{\link{choose_optimal_reference}}. Linear shifts are evaluated within a user-defined window in discrete steps. The highest similarity score defines the shift that will be applied. If more than a single shift step yields to the same similarity score, the smallest absolute value wins in order to avoid overcompensation. The functions is envoked internally by \code{\link{align_chromatograms}}.
+#' Shifts all peaks within samples to maximise the similarity to a reference sample. For optimal results, a sufficient number of shared peaks are required to find a optimal solution. A reference needs to be specified, for instance using \code{\link{choose_optimal_reference}}. Linear shifts are evaluated within a user-defined window in discrete steps. The highest similarity score defines the shift that will be applied. If more than a single shift step yields to the same similarity score, the smallest absolute value wins in order to avoid overcompensation. The functions is invoked internally by \code{\link{align_chromatograms}}.
 #'
 #' @details
 #' A similarity score is calculated as the sum of deviations in retention times between all reference peaks and the closest peak in the sample. The principle idea is that the appropriate linear transformation will reduce the deviation in retention time between homologous peaks, whereas all other peaks should deviate randomly. Among all considered shifts, the minimum deviation score is selected for subsequent full alignment by shifting all peaks of the sample by the same value.
@@ -35,13 +35,19 @@
 #'
 #' @export
 #'
-linear_transformation <- function(gc_peak_list,reference, max_linear_shift = 0.05, step_size = 0.01, rt_col_name, Logbook = NULL) {
+linear_transformation <- function(
+        gc_peak_list,
+        reference,
+        max_linear_shift = 0.05,
+        step_size = 0.01,
+        rt_col_name,
+        Logbook = NULL) {
 
     ## Checks
     if (!is.list(gc_peak_list) || length(gc_peak_list) == 0L || is.null(names(gc_peak_list)))
         stop("'gc_peak_list' must be a named, non-empty list of data frames")
-    if (!is.character(reference) || length(reference) != 1L || !(reference %in% names(gc_peak_list)))
-        stop("'reference' must be the name of a single sample in 'gc_peak_list'")
+    # if (!is.character(reference) || length(reference) != 1L || !(reference %in% names(gc_peak_list)))
+    #     stop("'reference' must be the name of a single sample in 'gc_peak_list'")
     if (!is.character(rt_col_name) || length(rt_col_name) != 1L ||
         !all(vapply(gc_peak_list, function(x) rt_col_name %in% names(x), logical(1))))
         stop("'rt_col_name' must be a column present in every sample")
@@ -122,7 +128,7 @@ linear_transformation <- function(gc_peak_list,reference, max_linear_shift = 0.0
         if (method == "Match") {
             #define function to count peaks
             num_sha <- function(ref, sam) { # for a given shift
-                sum(unlist(lapply(X = ref, FUN = function(fx) {
+                sum(unlist(lapply(X = ref, function(fx) {
                     ifelse(test = min(round(abs(fx - sam),2)) == 0, yes = 1, no = 0)
                 })))
             }
@@ -130,10 +136,12 @@ linear_transformation <- function(gc_peak_list,reference, max_linear_shift = 0.0
             no_of_peaks <- unlist(lapply(shift_steps, function(x) num_sha(ref = ref_df[[rt_col_name]], sam = gc_peak_df[[rt_col_name]] + x)))
                 } else if (method == "Deviance") { #
                     # define function to estimate sumed differences
-                    diff_sha <- function(ref, sam) { # for a given shift
-                        sum(unlist(lapply(X = ref, FUN = function(fx) {
-                            min(abs(fx - sam))
-                        })))
+                    diff_sha <- function(ref, sam) {
+                        sam <- sort(sam)
+                        i   <- findInterval(ref, sam)
+                        lo  <- sam[pmax(i, 1L)]
+                        hi  <- sam[pmin(i + 1L, length(sam))]
+                        sum(pmin(abs(ref - lo), abs(hi - ref)))
                     }
                     # apply
                     no_of_peaks <- unlist(lapply(shift_steps, function(x) diff_sha(ref = ref_df[[rt_col_name]], sam = gc_peak_df[[rt_col_name]] + x)))
@@ -155,7 +163,6 @@ linear_transformation <- function(gc_peak_list,reference, max_linear_shift = 0.0
         return(output)
     }#end
 
-    # ============================================================
 if (max_linear_shift > 0) {
     ref <- gc_peak_list[[reference]]
     # temp list that allows to submit the name of the data.frames in lapply
@@ -165,7 +172,7 @@ if (max_linear_shift > 0) {
         temp[[j]][["id"]] <- id[j]
     }
     pbapply::pboptions(char = "+", style = 1)
-    chrom_shift <- pbapply::pblapply(X = temp,FUN =  shift_rts, ref_df = ref, max_linear_shift = max_linear_shift, step_size = step_size, method = method)
+    chrom_shift <- pbapply::pblapply(X = temp,FUN =  shift_rts, ref_df = ref, max_linear_shift = max_linear_shift, step_size = step_size, method = method, cl = max(1, parallel::detectCores() - 1))
     Logbook[["LinearShift"]] <- Logbooker(chrom_shift)
     chroma_aligned <- lapply(chrom_shift,function(x) x[-2])
 } else {

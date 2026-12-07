@@ -47,19 +47,15 @@ align_peaks <- function(gc_peak_list, max_diff_peak2mean = 0.02, iterations = 1,
 
     # Define the start
     current_row <- 1
+    # create progress bar once
+    total <- nrow(gc_peak_list[[1]])
+    pb <- NULL
+    if (interactive() && verbose) {
+        pb <- utils::txtProgressBar(min = 0, max = total, style = 3, char = "+", width = 80)
+    }
     while (current_row != 'stop') {
 
-        ##############
-        ### timer ####
-        ##############
-        total <- nrow(gc_peak_list[[1]])
-        # create progress bar
-
-        if (interactive() && verbose) {
-        pb <- utils::txtProgressBar(min = 0, max = total, style = 3, char = "+", width = 80)
-        utils::setTxtProgressBar(pb, ifelse(is.numeric(current_row), current_row, total))
-        }
-        ##############
+        if (!is.null(pb)) utils::setTxtProgressBar(pb, current_row)
 
 
         # Randomize the order of samples
@@ -69,47 +65,47 @@ align_peaks <- function(gc_peak_list, max_diff_peak2mean = 0.02, iterations = 1,
         }
 
         # Start with the second sample (S = 2)
-    for (s in 2:length(gc_peak_list)) {
-        # Select the rt of s
-        current_rt <- gc_peak_list[[s]][current_row, rt_col_name]
-        av_rt <- mean_retention_time_row(gc_peak_list, samples = 1:(s - 1), retention_row = current_row, rt_col_name)
-        # Do nothing, if the selected is the only peak of that row
-    if (is.na(av_rt)) {
-        av_rt <- current_rt
-    }
-        # If the current sample is empty in that row
-    if (current_rt == 0) {
-        current_rt <- av_rt
-    }
-        # Current rt is larger than the mean
-    if (current_rt > av_rt + max_diff_peak2mean) {
-        gc_peak_list <- shift_rows(gc_peak_list,s,current_row)
-        # current rt is smaller than the mean
-    } else if (current_rt < (av_rt - max_diff_peak2mean)) {
-        for (j in 1:(s - 1)) {
-            if (gc_peak_list[[ j ]][current_row, rt_col_name] <= (current_rt + max_diff_peak2mean)) {
-              # Do nothing, substance? position is valid
-            } else {
-                gc_peak_list <- shift_rows(gc_peak_list, j ,current_row)
+        for (s in 2:length(gc_peak_list)) {
+            # Select the rt of s
+            current_rt <- gc_peak_list[[s]][[rt_col_name]][current_row]
+            av_rt <- mean_retention_time_row(gc_peak_list, samples = 1:(s - 1), retention_row = current_row, rt_col_name)
+            # Do nothing, if the selected is the only peak of that row
+            if (is.na(av_rt)) {
+                av_rt <- current_rt
+            }
+            # If the current sample is empty in that row
+            if (current_rt == 0) {
+                current_rt <- av_rt
+            }
+            # Current rt is larger than the mean
+            if (current_rt > av_rt + max_diff_peak2mean) {
+                gc_peak_list <- shift_rows(gc_peak_list,s,current_row)
+                # current rt is smaller than the mean
+            } else if (current_rt < (av_rt - max_diff_peak2mean)) {
+                for (j in 1:(s - 1)) {
+                    if (gc_peak_list[[ j ]][[rt_col_name]][current_row] <= (current_rt + max_diff_peak2mean)) {
+                        # Do nothing, substance? position is valid
+                    } else {
+                        gc_peak_list <- shift_rows(gc_peak_list, j ,current_row)
+                    }
+                }
             }
         }
-    }
-    }
 
-    # Got to the next row
-    current_row <- current_row + 1
-    # Equalise the matrix size
-    gc_peak_list <- lapply(gc_peak_list, matrix_append, gc_peak_list)
-    last_substance_index <- length(mean_retention_times(gc_peak_list, rt_col_name)[mean_retention_times(gc_peak_list, rt_col_name) > 0])
-    # remove unused rows
-    gc_peak_list <- lapply(gc_peak_list, function(x) x[c(1:last_substance_index),])
-    if (current_row > nrow(gc_peak_list[[s]])) {
-        # stop when the last row was handled
-        current_row <- 'stop'
+        # Got to the next row
+        current_row <- current_row + 1
+        # Equalise the matrix size
+        gc_peak_list <- lapply(gc_peak_list, matrix_append, gc_peak_list)
+        mrt <- mean_retention_times(gc_peak_list, rt_col_name)
+        last_substance_index <- length(mrt[mrt > 0])
+        # remove unused rows
+        gc_peak_list <- lapply(gc_peak_list, function(x) x[c(1:last_substance_index),])
+        if (current_row > nrow(gc_peak_list[[s]])) {
+            # stop when the last row was handled
+            current_row <- 'stop'
+        }
     }
-    }
-    if (exists("pb")) close(pb)
+    if (!is.null(pb)) close(pb)
 
     return(gc_peak_list)
 }
-

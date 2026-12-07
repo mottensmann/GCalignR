@@ -137,20 +137,25 @@ matrix_append <- function(gc_peak_df, gc_peak_list,val = c("Zero","NA")) {
     val <- match.arg(val)
     val <- ifelse(val == "Zero",0,NA)
     # Add zeros or NAs to matrices to fit the dimensions of the largest matrix
-    MaxLength <- max(sapply(gc_peak_list,function(x) nrow(x)))
+    MaxLength <- max(vapply(gc_peak_list, nrow, integer(1)))
     ToAppend <- MaxLength - nrow(gc_peak_df)
-    Cols <- ncol(gc_peak_df)
-    Zeros <- matrix(val,nrow = ToAppend,ncol = Cols)
-    colnames(Zeros) <- names(gc_peak_df)
-    gc_peak_df <- rbind(gc_peak_df[,],Zeros)
+    # nothing to append: return unchanged (skips the slow rbind)
+    if (ToAppend == 0) return(gc_peak_df)
+    # append column-wise instead of rbind.data.frame
+    gc_peak_df <- as.data.frame(lapply(gc_peak_df, function(x) c(x, rep(val, ToAppend))),
+                                optional = TRUE, stringsAsFactors = FALSE)
     return(gc_peak_df)
 }#matrix_append
 
 mean_retention_times <- function(gc_peak_list, rt_col_name) {
     n_substance <- nrow(gc_peak_list[[1]])
-    out <- unlist(lapply(1:n_substance,
-                         function(x) mean_retention_time_row(gc_peak_list, 1:length(gc_peak_list), x, rt_col_name)))
-    return(out)
+    # one column per sample, one row per substance
+    m <- vapply(gc_peak_list, function(x) as.numeric(x[[rt_col_name]]), numeric(n_substance))
+    # exclude empty cells (0) from the mean, as in mean_retention_time_row()
+    m[!is.na(m) & m == 0] <- NA
+    # NA/0 are dropped; rows without any peak give NaN (same as mean(numeric(0)))
+    out <- rowMeans(m, na.rm = TRUE)
+    return(unname(out))
 }#mean_retention_times
 
 mean_retention_time_row <- function(gc_peak_list, samples, retention_row, rt_col_name){
@@ -348,18 +353,10 @@ p2c <- function(df = NULL, x = NULL, conc_max = NULL, rt_col_name = NULL, conc_c
 }#rt_min_max
 
 shift_rows = function(chromatograms, current_sample_index, retention_row) {
-    n_col <- ncol(chromatograms[[1]])
-    zeros <- as.data.frame(matrix(0,nrow = 1,ncol = n_col))
-    colnames(zeros) <- names(chromatograms[[1]])
-    chroma_temp <-  chromatograms[[current_sample_index]]
-
-    if (retention_row != 1) {
-        chroma_temp <- rbind(chroma_temp[1:(retention_row - 1),], zeros,
-                             chroma_temp[retention_row:nrow(chroma_temp), ])
-    } else {
-        chroma_temp <- rbind(zeros, chroma_temp)
-    }
-
+    chroma_temp <- chromatograms[[current_sample_index]]
+    # insert a row of zeros at retention_row (column-wise, avoids slow rbind.data.frame)
+    chroma_temp <- as.data.frame(lapply(chroma_temp, append, values = 0, after = retention_row - 1),
+                                 optional = TRUE, stringsAsFactors = FALSE)
     chromatograms[[current_sample_index]] <- chroma_temp
     return(chromatograms)
 }#shift_rows

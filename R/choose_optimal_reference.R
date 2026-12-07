@@ -54,15 +54,15 @@ choose_optimal_reference <- function(data = NULL, rt_col_name = NULL, sep = "\t"
 
     ## If more than one would get the same score, take the most central run
     if (length(index) > 1) {
-    ## Odd or even number of samples determines the most central element
-    centre <- ifelse(length(gc_peak_list) %% 2,length(gc_peak_list)/2 + 0.5,length(gc_peak_list)/2)
-    diffs <- abs(centre - index)
-    ## If still more than one index is equally well suited, i.e. Number 2 & 4
-    index <- which(diffs == min(diffs))[1]
+        ## Odd or even number of samples determines the most central element
+        centre <- ifelse(length(gc_peak_list) %% 2,length(gc_peak_list)/2 + 0.5,length(gc_peak_list)/2)
+        diffs <- abs(centre - index)
+        ## If still more than one index is equally well suited, i.e. Number 2 & 4
+        index <- which(diffs == min(diffs))[1]
     }
     return(list(sample = as.character(x[["sample"]][[index]]), score = x[["score"]][[index]]/x[["n_peaks"]][[index]]))
 
-    }
+}
 #### internal functions ####
 #### ################## ####
 df_median_sim_score <- function(gc_peak_list, rt_col_name, method, verbose = TRUE) {
@@ -100,10 +100,19 @@ chrom_sim_score <- function(gc_peak_df, ref_df, rt_col_name, method = method) {
         })))
 
     } else if (method == "Deviance") {
-        peaks <- sum(unlist(lapply(X = ref_chroma, FUN = function(fx) {
-            min(abs(fx - sample_chroma))
-        })))
+        if (length(ref_chroma) == 0) {
+            peaks <- 0
+        } else if (length(sample_chroma) == 0) {
+            peaks <- Inf
+        } else {
+            ## nearest sample peak for all reference peaks at once (vectorised)
+            sam <- sort(sample_chroma)
+            i   <- findInterval(ref_chroma, sam)
+            lo  <- sam[pmax(i, 1L)]
+            hi  <- sam[pmin(i + 1L, length(sam))]
+            peaks <- sum(pmin(abs(ref_chroma - lo), abs(hi - ref_chroma)))
+        }
 
-        }# end method
+    }# end method
     return(peaks)
 }

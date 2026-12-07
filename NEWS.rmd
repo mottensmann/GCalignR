@@ -3,9 +3,10 @@ output: github_document
 html_preview: false
 ---
 
-# GCalignR (development version)
+# GCalignR 1.0.8
 
-* `align_chromatograms()` now supports `verbose = FALSE` to suppress progress output.
+* `align_chromatograms()` now supports `verbose = FALSE` to suppress progress output. [Contributed by LeonidasZhak]
+* Several performance updates by replacing slow code in several functions (e.g. `align_peaks`, `choose_optimal_reference`, `shift_rows`, `mean_retention_times`, `matrix_append`)
 
 # GCalignR 1.0.7
 ___

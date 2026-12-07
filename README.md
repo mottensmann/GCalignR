@@ -37,16 +37,12 @@ of past releases and a brief description of applied changes.
 install.packages("GCalignR", dependencies = T)
 ```
 
-*The developmental version, currently identical to the CRAN release, is
-available here:*
+**The developmental version v1.0.8, featuring several performance
+updates is available here:**
 
 ``` r
-if (!("devtools" %in% rownames(installed.packages()))) { 
-    install.packages("devtools")
-} else if (packageVersion("devtools") < 1.6) {
-    install.packages("devtools")
-}
-devtools::install_github("mottensmann/GCalignR", build_vignettes = TRUE)
+if (!"pak" %in% installed.packages()) install.packages("pak")
+pak::pak("mottensmann/GCalignR", dependencies = TRUE)
 ```
 
 ### Get started with GCalignR
@@ -75,7 +71,7 @@ aligned <- align_chromatograms(data = peak_data[1:4], # list of data frame
                                max_diff_peak2mean = 0, 
                                min_diff_peak2peak = 0.08) 
 #> Run GCalignR
-#> Start: 2026-05-11 17:41:46
+#> Start: 2026-12-07 18:51:29
 #> 
 #> Data for 4 samples loaded.
 #> No reference was specified. Hence, a reference will be selected automatically ...
@@ -88,17 +84,16 @@ aligned <- align_chromatograms(data = peak_data[1:4], # list of data frame
 #> Merge redundant rows ...
 #>  
 #> Alignment completed!
-#> Time: 2026-05-11 17:41:48
+#> Time: 2026-12-07 18:51:30
 ```
 
-**The parameter values above differ from the defaults shown in the paper
+*The parameter values above differ from the defaults shown in the paper
 and the package vignette. In a nutshell, we now suggest in most cases to
 set `max_diff_peak2mean = 0`. This way peaks are first simply sorted
 based on the given retention time value and then purely
 `min_diff_peak2peak` specifies which peaks will be evaluated for a
 merge. Additionally, this enables the possibility for a considerable
-boost in computation speed of the first alignment steps (available since
-version 1.0.5, currently only on GitHub!)**
+boost in computation speed of the first alignment steps*
 
 If you encounter bugs or if you have any suggestions for improvement
 (for instance on how to speed up the algorithm!), just contact

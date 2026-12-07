@@ -146,20 +146,20 @@ gc_heatmap <- function(object = NULL,
         # Case that no deviations are present, i.e. perfect alignment
         if (max(heat_matrix['diff'],na.rm = T) == 0) {
             hm <- ggplot(heat_matrix, aes_string(x = 'substance', y = 'id',fill = 'diff'),colour = "Blue")
-            hm <- hm + geom_tile(color = "transparent", size = 0.001)
+            hm <- hm + geom_tile(color = "transparent", linewidth = 0.001)
             hm <- hm + scale_fill_gradientn(colours = 'blue',na.value = "white")
             hm <- hm + labs(x = "substance", y = "sample", title = ifelse(is.null(main_title),paste("No deviations exceeding a threshold of",as.character(threshold)),main_title))
             hm <- hm + guides(fill = 'none')
             # Usual Case, at leat some samples deviate at certain retention times
         } else if (all(heat_matrix['diff'][!is.na(heat_matrix['diff'])] == 1)) {
             hm <- ggplot(heat_matrix, aes_string(x = 'substance', y = 'id',fill = 'diff'),colour = "Blue")
-            hm <- hm + geom_tile(color = "transparent", size = 0.001)
+            hm <- hm + geom_tile(color = "transparent", linewidth = 0.001)
             hm <- hm + scale_fill_gradientn(colours = 'red',na.value = "white")
             hm <- hm + labs(x = "substance", y = "sample", title = ifelse(is.null(main_title),paste("Deviations exceeding threshold of",as.character(threshold)),main_title))
             hm <- hm + guides(fill = 'none')
         } else {
         hm <- ggplot(heat_matrix, aes_string(x = 'substance', y = 'id',fill = 'diff'))
-        hm <- hm + geom_tile(color = "transparent", size = 0.001)
+        hm <- hm + geom_tile(color = "transparent", linewidth = 0.001)
         hm <- hm + scale_fill_continuous(low = "blue",high = "red",breaks = c(0,1),na.value = "white", guide = 'legend',name = paste('Deviation\n','>',as.character(threshold)),labels = c('NO','YES'))
         hm <- hm + labs(x = "substance", y = "sample", title = ifelse(is.null(main_title),paste("Deviation from substance mean retention time\n(Threshold = ",as.character(threshold),")"),main_title))
     }
@@ -170,7 +170,7 @@ gc_heatmap <- function(object = NULL,
 
 
     hm <- ggplot(heat_matrix, aes_string(x = 'substance', y = 'id', fill = 'diff'))
-    hm <- hm + geom_tile(color = "white", size = 0.01)
+    hm <- hm + geom_tile(color = "white", linewidth = 0.01)
     hm <- hm + scale_fill_gradientn(colours = col_pal,guide = "legend",name = 'Deviation',na.value = "white", limits = c(-round(max(abs(r)),2) - 0.01,round(max(abs(r)),2) + 0.01)
     )
     hm <- hm + labs(x = "substance", y = "sample", title = ifelse(is.null(main_title),"Variation of retention times",main_title))
@@ -179,8 +179,8 @@ hm <- hm + theme(plot.title = element_text(hjust = 0.5,vjust = 1,size = 10,face 
 
 
 theme(axis.text.x = element_text(size = label_size, hjust = 0.5,angle = 90),
-      axis.ticks.y = element_line(size = 0.3, colour = "grey60"),
-      axis.ticks.x = element_line(size = 0.3, colour = "grey60"),
+      axis.ticks.y = element_line(linewidth = 0.3, colour = "grey60"),
+      axis.ticks.x = element_line(linewidth = 0.3, colour = "grey60"),
       axis.text.y = element_text(size = label_size,hjust = 0.5))
 
 
@@ -189,32 +189,32 @@ if (label == "xy") {
     hm <- hm + theme(axis.title.x = element_text(size = 10),
                      axis.title.y = element_text(size = 10),
                      axis.text.x = element_text(size = label_size, vjust = 0.5,angle = 90),
-                     axis.ticks.y = element_line(size = 0.3, colour = "grey60"),
-                     axis.ticks.x = element_line(size = 0.3, colour = "grey60"),
+                     axis.ticks.y = element_line(linewidth = 0.3, colour = "grey60"),
+                     axis.ticks.x = element_line(linewidth = 0.3, colour = "grey60"),
                      axis.text.y = element_text(size = label_size,hjust = 0.5))
 
 } else if (label == "y") {
     hm <- hm + theme(axis.title.x = element_text(size = 10),
                      axis.title.y = element_text(size = 10),
                      axis.text.x = element_blank(),
-                     axis.ticks.y = element_line(size = 0.3, colour = "grey60"),
-                     axis.ticks.x = element_line(size = 0.3, colour = "grey60"),
+                     axis.ticks.y = element_line(linewidth = 0.3, colour = "grey60"),
+                     axis.ticks.x = element_line(linewidth = 0.3, colour = "grey60"),
                      axis.text.y = element_text(size = label_size,hjust = 0.5))
 
 } else if (label == "x") {
     hm <- hm + theme(axis.title.x = element_text(size = 10),
                      axis.title.y = element_text(size = 10),
                      axis.text.x = element_text(size = label_size, vjust = 0.5,angle = 90),
-                     axis.ticks.y = element_line(size = 0.3, colour = "grey60"),
-                     axis.ticks.x = element_line(size = 0.3, colour = "grey60"),
+                     axis.ticks.y = element_line(linewidth = 0.3, colour = "grey60"),
+                     axis.ticks.x = element_line(linewidth = 0.3, colour = "grey60"),
                      axis.text.y = element_blank())
 
 } else if (label == "none") {
     hm <- hm + theme(axis.title.x = element_text(size = 10),
                      axis.title.y = element_text(size = 10),
                      axis.text.x = element_blank(),
-                     axis.ticks.y = element_line(size = 0.3, colour = "grey40"),
-                     axis.ticks.x = element_line(size = 0.3, colour = "grey40"),
+                     axis.ticks.y = element_line(linewidth = 0.3, colour = "grey40"),
+                     axis.ticks.x = element_line(linewidth = 0.3, colour = "grey40"),
                      axis.text.y = element_blank())
 
 }
@@ -241,8 +241,8 @@ hm <- hm + geom_segment(data = my.lines, aes(x,y,xend = xend, yend = yend),color
 if (is.null(label)) {
     if ((!is.null(substance_subset) & ncol(rt_df) < 151) || ncol(rt_df) < 151 ) {
         hm <- hm + theme(axis.text.x = element_text(size = label_size, vjust = 0.5,angle = 90),
-                         axis.ticks.y = element_line(size = 0.3, colour = "grey60"),
-                         axis.ticks.x = element_line(size = 0.3, colour = "grey60"),
+                         axis.ticks.y = element_line(linewidth = 0.3, colour = "grey60"),
+                         axis.ticks.x = element_line(linewidth = 0.3, colour = "grey60"),
                          axis.text.y = element_text(size = label_size,hjust = 0.5))
     }
 }

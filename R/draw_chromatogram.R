@@ -61,32 +61,53 @@
 #'
 #' @export
 #'
-draw_chromatogram <- function(data = NULL, rt_col_name = NULL, conc_col_name = NULL, width = 0.1, step = NULL, sep = "\t", breaks = NULL, rt_limits = NULL, samples = NULL, show_num = FALSE, show_rt = FALSE, plot = TRUE, shape = c("gaussian","stick"), legend.position = "bottom")  {
+draw_chromatogram <- function(
+        data = NULL,
+        rt_col_name = NULL,
+        conc_col_name = NULL,
+        width = 0.1,
+        step = NULL,
+        sep = "\t",
+        breaks = NULL,
+        rt_limits = NULL,
+        samples = NULL,
+        show_num = FALSE,
+        show_rt = FALSE,
+        plot = TRUE,
+        shape = c("gaussian","stick"),
+        legend.position = "bottom")  {
 
     shape <- match.arg(shape)
 
-# check call
+    # check call
     if (is.null(data)) stop("Specify 'data'")
     if (is.null(rt_col_name)) stop("Specify 'rt_col_name'")
     if (show_num == TRUE & show_rt == TRUE) {
-        warning("Cannot simulataneously annotate peaks with retention time and sample count. Set show_rt or show_num to FALSE")
+        warning(
+            "Cannot simulataneously annotate peaks with retention time and sample count. Set show_rt or show_num to FALSE")
         show_rt <- FALSE
     }
 
-# format data
+    # format data
     if (is.character(data)) {
         out <- check_input(data = data, rt_col_name = rt_col_name, sep = sep, plot = F, message = F)
-        if (out == FALSE) stop("Data is not formatted correctly. See check_input for details")
-        } else {
+        if (out == FALSE) {
+            stop("Data is not formatted correctly. See check_input for details")
+        }
+    } else {
         if (inherits(data, "GCalign")) {
-            if (!(rt_col_name %in% names(data[["aligned"]])))  stop(print(paste(rt_col_name,"is not a valid variable name. Data contains:",paste(names(data[["aligned"]]),collapse = " & "))))
+            if (!(rt_col_name %in% names(data[["aligned"]]))) {
+                stop(print(paste(rt_col_name,
+                                 "is not a valid variable name. Data contains:",
+                                 paste(names(data[["aligned"]]),collapse = " & "))))
+            }
         } else if (inherits(data, "list")) {
             out <- check_input(data = data, rt_col_name = rt_col_name, sep = sep, plot = F, message = F)
             if (out == FALSE) stop("Data is malformed. See check_input for details")
         }
     }
     if (is.character(data)) {
-peak_list <- read_peak_list(data, sep, rt_col_name)
+        peak_list <- read_peak_list(data, sep, rt_col_name)
     } else if (inherits(data, "GCalign")) {
         step <- match.arg(step, choices = c("aligned","input","shifted"))
         if (step == "input") {
@@ -94,17 +115,19 @@ peak_list <- read_peak_list(data, sep, rt_col_name)
         } else if (step == "shifted") {
             shift <- data[["Logfile"]][["LinearShift"]]
             peak_list <- data[["input_list"]]
-            for (i in 1:length(peak_list)) peak_list[[i]][[rt_col_name]] <- peak_list[[i]][[rt_col_name]] + shift[i,1]
+            for (i in 1:length(peak_list)) {
+                peak_list[[i]][[rt_col_name]] <- peak_list[[i]][[rt_col_name]] + shift[i,1]
+            }
         } else if (step == "aligned") {
             peak_list <- data[["aligned_list"]]
             substance_rts <- data[["aligned"]][[rt_col_name]][["mean_RT"]]
-            peak_list <- lapply(X = peak_list, FUN = function(x) {
+            peak_list <- lapply(X = peak_list, function(x) {
                 x[[rt_col_name]][x[[rt_col_name ]] > 0] <- substance_rts[which(x[[rt_col_name]] > 0)]
                 return(x)
-        })
+            })
         }
     } else if (inherits(data, "list")) {
-        peak_list <- lapply(data, FUN = function(x) {
+        peak_list <- lapply(data, function(x) {
             if (any(is.na(rowSums(x)))) {
                 p <- as.vector(which(is.na(rowSums(x))))
                 x <- x[-p,]
@@ -118,114 +141,133 @@ peak_list <- read_peak_list(data, sep, rt_col_name)
         peak_list <- data
     }
 
-peak_list <- lapply(peak_list, FUN = function(x) { # remove na and 0 rows
-    if (any(is.na(rowSums(x)))) {
-        p <- as.vector(which(is.na(rowSums(x))))
-        x <- x[-p,]
-    }
-    if (any(rowSums(x) == 0)) {
-        p <- as.vector(which(rowSums(x) == 0))
-        x <- x[-p,]
-    }
-    return(x)
-})
+    peak_list <- lapply(peak_list, function(x) { # remove na and 0 rows
+        if (any(is.na(rowSums(x)))) {
+            p <- as.vector(which(is.na(rowSums(x))))
+            x <- x[-p,]
+        }
+        if (any(rowSums(x) == 0)) {
+            p <- as.vector(which(rowSums(x) == 0))
+            x <- x[-p,]
+        }
+        return(x)
+    })
 
-# remove zeros
-peak_list <- lapply(X = peak_list, FUN = function(x) {
-    r <- which(x[[rt_col_name]] <= 0) # indices
-    if (length(r) > 0) x[-r,] # remove rows if present
-    return(x)
-} )
+    # remove zeros
+    peak_list <- lapply(X = peak_list, function(x) {
+        r <- which(x[[rt_col_name]] <= 0) # indices
+        if (length(r) > 0) x[-r,] # remove rows if present
+        return(x)
+    } )
 
     if (!is.null(samples)) peak_list <- peak_list[samples]
-samples <- names(peak_list)
-if (!is.null(rt_limits)) peak_list <- lapply(peak_list, time_cut, rt_col_name = rt_col_name, rt_limits = rt_limits)
-empty <- which(lapply(peak_list, nrow) == 0) # kick out empty samples
-peak_list[empty] <- NULL
-if (length(peak_list) == 0) stop("No peaks detected. Are all parameters in the function call plausible?")
+    samples <- names(peak_list)
+    if (!is.null(rt_limits)) peak_list <- lapply(peak_list, time_cut, rt_col_name = rt_col_name, rt_limits = rt_limits)
+    empty <- which(lapply(peak_list, nrow) == 0) # kick out empty samples
+    peak_list[empty] <- NULL
+    if (length(peak_list) == 0) {
+        stop("No peaks detected. Are all parameters in the function call plausible?")
+    }
 
-temp <- as.vector(unlist(lapply(X = peak_list, FUN = rt_min_max, rt_col_name)))
-# rt_range <- c(floor(min(temp, na.rm = T)), round(max(temp, na.rm = T)))
-rt_range <- c(0, max(temp, na.rm = T) + 1)
-rt_range <- seq(from = rt_range[1], to = rt_range[2], length = 10000)
+    temp <- as.vector(unlist(lapply(X = peak_list, FUN = rt_min_max, rt_col_name)))
+    # rt_range <- c(floor(min(temp, na.rm = T)), round(max(temp, na.rm = T)))
+    rt_range <- c(0, max(temp, na.rm = T) + 1)
+    rt_range <- seq(from = rt_range[1], to = rt_range[2], length = 10000)
 
 
-#conc_col_name <- NULL
-if (!is.null(conc_col_name)) {
-    if (!any(colnames(peak_list[[1]]) %in% conc_col_name)) stop(paste0("can not access '",conc_col_name," '. Ensure this is a valid variable name!"))
-    conc_max <- max(as.vector(unlist(lapply(X = peak_list, FUN = conc_max, conc_col_name))))
-} else {
-    conc_max <- NULL
-}
-x <- rep(rt_range, length(samples))
-cat("Computing chromatograms ...\n")
+    #conc_col_name <- NULL
+    if (!is.null(conc_col_name)) {
+        if (!any(colnames(peak_list[[1]]) %in% conc_col_name)) {
+            stop(paste0("can not access '",conc_col_name," '. Ensure this is a valid variable name!"))
+        }
+        conc_max <- max(as.vector(unlist(lapply(X = peak_list, FUN = conc_max, conc_col_name))))
+    } else {
+        conc_max <- NULL
+    }
+    x <- rep(rt_range, length(samples))
+    cat("Computing chromatograms ...\n")
 
-pbapply::pboptions(type = "timer", char = "+", style = 1)
-y <- as.vector(unlist(pbapply::pblapply(X = peak_list, FUN = p2c, x = rt_range, rt_col_name, conc_col_name = conc_col_name, conc_max = conc_max, width = width)))
-sample <- rep(samples, each = length(rt_range))
-# if (isTRUE(show_num)) {
+    pbapply::pboptions(type = "timer", char = "+", style = 1)
+    y <- as.vector(unlist(pbapply::pblapply(X = peak_list, FUN = p2c, x = rt_range, rt_col_name, conc_col_name = conc_col_name, conc_max = conc_max, width = width)))
+    sample <- rep(samples, each = length(rt_range))
+    # if (isTRUE(show_num)) {
     y2 = rep(0, length(y))
     n <- y2
     df <- data.frame(x,y,sample, y2 = y2, n = n)
-# } else {
-#     df <- data.frame(x,y,sample)
-# }
+    # } else {
+    #     df <- data.frame(x,y,sample)
+    # }
 
 
-if (is.null(breaks)) breaks <- seq(from = min(rt_range), to = max(rt_range), by = 5)
+    if (is.null(breaks)) breaks <- seq(from = min(rt_range), to = max(rt_range), by = 5)
 
-peaks <- find_peaks(df) # get peak positions
-# min_x <- ifelse(min(peaks[["x"]]) - margins > 0,min(peaks[["x"]]) - margins,0)
-# df <- subset(df, x > min_x)
+    peaks <- find_peaks(df) # get peak positions
+    # min_x <- ifelse(min(peaks[["x"]]) - margins > 0,min(peaks[["x"]]) - margins,0)
+    # df <- subset(df, x > min_x)
 
-if (!is.null(rt_limits)) {
-    df <- subset(df, x >= rt_limits[1] & x <= rt_limits[2])
-} else {
-    temp <- subset(df, y > 0)
-    xmin <- min(temp[["x"]])
-    xmax <- max(temp[["x"]])
-    df <- subset(df, x >= xmin & x <= xmax)
-}
+    if (!is.null(rt_limits)) {
+        df <- subset(df, x >= rt_limits[1] & x <= rt_limits[2])
+    } else {
+        temp <- subset(df, y > 0)
+        xmin <- min(temp[["x"]])
+        xmax <- max(temp[["x"]])
+        df <- subset(df, x >= xmin & x <= xmax)
+    }
 
-if (shape == "gaussian") {
-chroma <- ggplot(data = df, aes(x,y, col = sample)) + geom_line(size = 0.8)
-} else if (shape == "stick") {
-    chroma <- ggplot(data = peaks, aes(x, y, col = sample)) + geom_point() + geom_linerange(data = peaks, aes(x = x, ymin = 0, ymax = y), linetype = "dashed")
-}
+    if (shape == "gaussian") {
+        chroma <- ggplot(data = df, aes(x,y, col = sample)) +
+            geom_line(linewidth = 0.8)
+    } else if (shape == "stick") {
+        chroma <- ggplot(data = peaks, aes(x, y, col = sample)) +
+            geom_point() +
+            geom_linerange(data = peaks, aes(x = x, ymin = 0, ymax = y), linetype = "dashed")
+    }
 
-chroma <- chroma + theme_classic() + xlab("Retention time") + ylab("") + scale_x_continuous(breaks = breaks, expand = c(0,0)) + theme(axis.text.y = element_blank(), axis.ticks.y = element_blank(), legend.position = legend.position) + guides(col = guide_legend(ncol = 10, title = NULL))
+    chroma <- chroma +
+        theme_classic() +
+        xlab("Retention time") +
+        ylab("") +
+        scale_x_continuous(breaks = breaks, expand = c(0,0)) +
+        theme(axis.text.y = element_blank(), axis.ticks.y = element_blank(), legend.position = legend.position) +
+        guides(col = guide_legend(ncol = 10, title = NULL))
 
-#count peaks
-pn <- data.frame(x = as.numeric(names(summary(as.factor(peaks[["x"]]), maxsum = length(peaks[["x"]])))), n = as.vector(summary(as.factor(peaks[["x"]]), maxsum = length(peaks[["x"]]))))
-pn[["y"]] <- unlist(lapply(pn[["x"]], FUN = function(x) {
-    max(peaks[["y"]][round(peaks[["x"]],4) == round(x,4)])
-}))
+    #count peaks
+    pn <- data.frame(x = as.numeric(names(summary(as.factor(peaks[["x"]]), maxsum = length(peaks[["x"]])))),
+                     n = as.vector(summary(as.factor(peaks[["x"]]), maxsum = length(peaks[["x"]]))))
+    pn[["y"]] <- unlist(lapply(pn[["x"]], function(x) {
+        max(peaks[["y"]][round(peaks[["x"]],4) == round(x,4)])
+    }))
 
-for (i in 1:nrow(pn)) {
-    tx <- which(round(df[["x"]],4) == round(pn[["x"]][i],4))[1]
-    df[["y2"]][tx] <- pn[["y"]][i]
-    df[["n"]][tx] <- pn[["n"]][i]
-}
+    for (i in 1:nrow(pn)) {
+        tx <- which(round(df[["x"]],4) == round(pn[["x"]][i],4))[1]
+        df[["y2"]][tx] <- pn[["y"]][i]
+        df[["n"]][tx] <- pn[["n"]][i]
+    }
 
-#check resolution of chromas
-expected_peaks <- sum(as.vector(unlist(lapply(peak_list, function(x) nrow(x)))))
-if (sum(pn[["n"]]) < expected_peaks) warning("Can not resolve all peaks. Decrease the peak width an run again.")
+    #check resolution of chromas
+    expected_peaks <- sum(as.vector(unlist(lapply(peak_list, function(x) nrow(x)))))
+    if (sum(pn[["n"]]) < expected_peaks) {
+        warning("Can not resolve all peaks. Decrease the peak width an run again.")
+    }
 
-if (isTRUE(show_num)) {
-chroma <- chroma +
-     geom_segment(data = subset(df, n > 0), aes(x = x, xend = x, y = y2, yend = 0), colour = "black", size = 0.5, linetype = "dotted") +
-    annotate("text", x = pn[["x"]] , y = pn[["y"]] + 0.5, label = as.character(pn[["n"]]))
-}
+    if (isTRUE(show_num)) {
+        chroma <- chroma +
+            geom_segment(data = subset(df, n > 0), aes(x = x, xend = x, y = y2, yend = 0),
+                         colour = "black", size = 0.5, linetype = "dotted") +
+            annotate("text", x = pn[["x"]] , y = pn[["y"]] + 0.5, label = as.character(pn[["n"]]))
+    }
 
-if (isTRUE(show_rt)) {
-    peaks <- find_peaks(df)
-    chroma <- chroma + geom_linerange(data = peaks, aes(x = x, ymin = y, ymax = y + 0.1), linetype = "solid", col = "black") + annotate("text", x = peaks[["x"]], y = peaks[["y"]] + 0.25, label = as.character(round(peaks[["x"]],2)), angle = 90)
-}
+    if (isTRUE(show_rt)) {
+        peaks <- find_peaks(df)
+        chroma <- chroma + geom_linerange(data = peaks, aes(x = x, ymin = y, ymax = y + 0.1),
+                                          linetype = "solid", col = "black") +
+            annotate("text", x = peaks[["x"]], y = peaks[["y"]] + 0.25, label = as.character(round(peaks[["x"]],2)), angle = 90)
+    }
 
-if (plot == TRUE) {
-    cat("\nDrawing chromatograms ...")
-    print(chroma)
-    cat("\nDone\n")
-}
-output <- list(ggplot = chroma, df = df)
+    if (plot == TRUE) {
+        cat("\nDrawing chromatograms ...")
+        print(chroma)
+        cat("\nDone\n")
+    }
+    output <- list(ggplot = chroma, df = df)
 }

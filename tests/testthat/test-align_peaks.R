@@ -17,11 +17,8 @@ data <- lapply(data, FUN = function(x) {
     return(x)
 })
 
-set.seed(1)
-x <- GCalignR:::align_peaks(gc_peak_list = data, rt_col_name = "time")
-
-
-
+x <- GCalignR:::align_peaks(gc_peak_list = data, rt_col_name = "time", permute = F)
 
 test_that("output is correct", {
+    expect_equal(dim(x$C2), c(336, 2))
 })

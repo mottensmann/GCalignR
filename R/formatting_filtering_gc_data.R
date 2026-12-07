@@ -171,6 +171,7 @@ mean_retention_time_row <- function(gc_peak_list, samples, retention_row, rt_col
 
 merge_redundant_peaks <- function(gc_peak_list,min_diff_peak2peak=0.05, rt_col_name, conc_col_name = NULL, criterion="strict"){
     merging <- 'start'
+    pb <- NULL
     while (merging != 'stop') {
 
         # calculate mean retention times
@@ -179,14 +180,14 @@ merge_redundant_peaks <- function(gc_peak_list,min_diff_peak2peak=0.05, rt_col_n
         similar <- similar_peaks(average_rts, min_diff_peak2peak)
         counter <- 1
 
-        while (counter != 'stop') {
-            total <- ifelse(length(similar) > 0, length(similar), 1)
-            # create progress bar
-
-            if (interactive()) {
+        # create progress bar once per pass (not in every iteration)
+        total <- ifelse(length(similar) > 0, length(similar), 1)
+        if (interactive()) {
             pb <- utils::txtProgressBar(min = 0, max = total, style = 3, char = "+", width = 80)
-            utils::setTxtProgressBar(pb, ifelse(is.numeric(counter),counter, total))
-            }
+        }
+
+        while (counter != 'stop') {
+            if (!is.null(pb)) utils::setTxtProgressBar(pb, ifelse(is.numeric(counter),counter, total))
             # stop when there are no redundancies
             if (length(similar) == 0) {
                 merging <- "stop"
@@ -208,7 +209,7 @@ merge_redundant_peaks <- function(gc_peak_list,min_diff_peak2peak=0.05, rt_col_n
             }
         }
     }
-    if (exists("pb")) close(pb)
+    if (!is.null(pb)) close(pb)
     return(gc_peak_list)
 }#merge_redundant_peaks
 
@@ -362,10 +363,8 @@ shift_rows = function(chromatograms, current_sample_index, retention_row) {
 }#shift_rows
 
 similar_peaks <- function(average_rts, min_diff_peak2peak = 0.05){
-    difference <- rep(NA, (length(average_rts) - 1))
-    for (i in 2:length(average_rts)) {
-        difference[i] <- average_rts[i] - average_rts[i - 1]
-    }
+    # difference to the previous row (first row has none)
+    difference <- c(NA, diff(average_rts))
     # Find rows that show similar mean retention times
     similar <- which(difference <= min_diff_peak2peak)
     return(similar)

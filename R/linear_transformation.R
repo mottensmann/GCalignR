@@ -37,6 +37,21 @@
 #'
 linear_transformation <- function(gc_peak_list,reference, max_linear_shift = 0.05, step_size = 0.01, rt_col_name, Logbook = NULL) {
 
+    ## Checks
+    if (!is.list(gc_peak_list) || length(gc_peak_list) == 0L || is.null(names(gc_peak_list)))
+        stop("'gc_peak_list' must be a named, non-empty list of data frames")
+    if (!is.character(reference) || length(reference) != 1L || !(reference %in% names(gc_peak_list)))
+        stop("'reference' must be the name of a single sample in 'gc_peak_list'")
+    if (!is.character(rt_col_name) || length(rt_col_name) != 1L ||
+        !all(vapply(gc_peak_list, function(x) rt_col_name %in% names(x), logical(1))))
+        stop("'rt_col_name' must be a column present in every sample")
+    if (!is.numeric(max_linear_shift) || length(max_linear_shift) != 1L ||
+        is.na(max_linear_shift) || max_linear_shift < 0)
+        stop("'max_linear_shift' must be a single non-negative number")
+    if (max_linear_shift > 0 &&
+        (!is.numeric(step_size) || length(step_size) != 1L || is.na(step_size) || step_size <= 0))
+        stop("'step_size' must be a single positive number")
+
     if (is.null(Logbook)) Logbook <- list()
     gc_peak_list <- remove_gaps(gc_peak_list, rt_col_name)
     # currently method is fixed
